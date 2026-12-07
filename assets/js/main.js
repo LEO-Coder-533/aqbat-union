@@ -40,20 +40,26 @@
   if (year) year.textContent = String(new Date().getFullYear());
 
   /* ---------- أدوات ---------- */
-  function formatDate(value) {
-    var text = String(value || '').trim();
-    var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-    if (!parts) return text;
+  // يعيد تاريخًا صحيحًا فقط؛ وأي تاريخ غير موجود فعلًا (مثل 2026-02-31) يعيد null
+  function parseDate(value) {
+    var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+    if (!parts) return null;
 
     var year = Number(parts[1]);
     var month = Number(parts[2]);
     var day = Number(parts[3]);
     var date = new Date(year, month - 1, day);
 
-    // تاريخ غير موجود فعلًا (مثل 2026-02-31) يُعرض كما كُتب بدل أن يُحوَّل لتاريخ آخر
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-      return text;
+      return null;
     }
+    return date;
+  }
+
+  function formatDate(value) {
+    var text = String(value || '').trim();
+    var date = parseDate(value);
+    if (!date) return text;
 
     try {
       return new Intl.DateTimeFormat('ar-EG', {
@@ -74,7 +80,8 @@
 
     if (item.date) {
       var time = document.createElement('time');
-      time.dateTime = String(item.date);
+      // تُضبط خاصية datetime فقط إذا كان التاريخ صحيحًا، وإلا تُترك فارغة
+      if (parseDate(item.date)) time.dateTime = String(item.date);
       time.textContent = formatDate(item.date);
       meta.appendChild(time);
     }
